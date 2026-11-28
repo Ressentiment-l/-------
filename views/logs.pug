@@ -1,0 +1,92 @@
+doctype html
+html(lang="ja")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0")
+    title 進捗ログ一覧 - Progress Tracker
+    link(rel="stylesheet", href="/style.css")
+  body(class=theme === 'dark' ? 'dark-mode' : '')
+    header.navbar
+      .nav-inner
+        h1 Progress Tracker
+        .nav-actions
+          span.user-badge #{user.username} #{user.isAdmin ? '(管理者)' : ''}
+          a.btn.btn-sm(href="/change-theme")= theme === 'dark' ? '☀️ ライト' : '🌙 ダーク'
+          a.btn.btn-sm.btn-outline(href="/logout") ログアウト
+
+    main.container
+      //- 集計サマリー
+      section.stats-grid
+        .card.stat-card
+          .stat-label 記録件数
+          .stat-value #{stats.totalCount} 件
+        .card.stat-card
+          .stat-label 合計時間
+          .stat-value #{stats.totalMinutes} 分
+        .card.stat-card
+          .stat-label 平均達成度
+          .stat-value ★ #{stats.avgRating} / 5.0
+
+      //- 新規記録フォーム（Create）
+      section.card
+        h2 新しい進捗を記録
+        form(method="post", action="/logs")
+          input(type="hidden", name="csrfToken", value=csrfToken)
+          .form-row
+            .form-group.flex-2
+              label 項目・タスク名（必須）
+              input(type="text", name="title", maxlength="100", required, placeholder="例: メトロノーム練習 / Node.js実装")
+            .form-group.flex-1
+              label ジャンル
+              select(name="category")
+                each cat in categories
+                  option(value=cat)= cat
+          .form-row
+            .form-group.flex-1
+              label 実施時間（分）
+              input(type="number", name="minutes", min="1", max="1440", value="30", required)
+            .form-group.flex-1
+              label 達成度（1〜5）
+              select(name="rating")
+                option(value="5") ★★★★★（5: 完璧）
+                option(value="4") ★★★★☆（4: 順調）
+                option(value="3", selected) ★★★☆☆（3: 普通）
+                option(value="2") ★★☆☆☆（2: 少し苦戦）
+                option(value="1") ★☆☆☆☆（1: 要再挑戦）
+          .form-group
+            label メモ・振り返り
+            textarea(name="memo", rows="2", maxlength="500", placeholder="気づいたことや次の課題など...")
+          button.btn.btn-primary(type="submit") 記録を保存
+
+      //- 検索・絞り込みフォーム（Read）
+      section.card
+        form.search-form(method="get", action="/logs")
+          input(type="text", name="q", value=keyword, placeholder="キーワード検索（タイトル・メモ）...")
+          select(name="category")
+            option(value="") すべてのジャンル
+            each cat in categories
+              option(value=cat, selected=(selectedCategory === cat))= cat
+          button.btn.btn-secondary(type="submit") 絞り込み
+          if keyword || selectedCategory
+            a.btn.btn-sm(href="/logs") リセット
+
+      //- 記録一覧
+      section.log-list
+        if logs.length === 0
+          p.empty-msg 該当する記録がありません。
+        each item in logs
+          article.card.log-item
+            .log-header
+              span.category-tag= item.category
+              span.rating-badge= '★'.repeat(item.rating) + '☆'.repeat(5 - item.rating)
+              span.minutes-badge #{item.minutes}分
+              span.log-meta #{item.postedBy}・#{new Date(item.updatedAt).toLocaleString('ja-JP', { timeZone: 'Asia/Tokyo' })}
+            h3.log-title= item.title
+            if item.memo
+              p.log-memo= item.memo
+            if item.postedBy === user.username || user.isAdmin
+              .log-actions
+                a.btn.btn-sm.btn-edit(href=`/logs/${item.id}/edit`) 編集
+                form(method="post", action=`/logs/${item.id}/delete`, onsubmit="return confirm('この記録を削除しますか？');")
+                  input(type="hidden", name="csrfToken", value=csrfToken)
+                  button.btn.btn-sm.btn-danger(type="submit") 削除

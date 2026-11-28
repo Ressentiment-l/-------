@@ -1,0 +1,40 @@
+doctype html
+html(lang="ja")
+  head
+    meta(charset="UTF-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1.0")
+    title 記録の編集 - Progress Tracker
+    link(rel="stylesheet", href="/style.css")
+  body(class=theme === 'dark' ? 'dark-mode' : '')
+    header.navbar
+      .nav-inner
+        h1 記録の編集
+        a.btn.btn-sm(href="/logs") 一覧へ戻る
+
+    main.container
+      section.card
+        form(method="post", action=`/logs/${log.id}/update`)
+          input(type="hidden", name="csrfToken", value=csrfToken)
+          .form-group
+            label 項目・タスク名
+            input(type="text", name="title", maxlength="100", value=log.title, required)
+          .form-row
+            .form-group.flex-1
+              label ジャンル
+              select(name="category")
+                each cat in categories
+                  option(value=cat, selected=(log.category === cat))= cat
+            .form-group.flex-1
+              label 実施時間（分）
+              input(type="number", name="minutes", min="1", max="1440", value=log.minutes, required)
+            .form-group.flex-1
+              label 達成度（1〜5）
+              select(name="rating")
+                each n in [5, 4, 3, 2, 1]
+                  option(value=n, selected=(log.rating === n))= '★'.repeat(n) + '☆'.repeat(5 - n) + ` (${n})`
+          .form-group
+            label メモ・振り返り
+            textarea(name="memo", rows="3", maxlength="500")= log.memo
+          .log-actions
+            button.btn.btn-primary(type="submit") 更新を保存
+            a.btn.btn-outline(href="/logs") キャンセル
